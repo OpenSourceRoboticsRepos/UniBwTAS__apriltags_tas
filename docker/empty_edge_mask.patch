@@ -1,0 +1,22 @@
+--- a/apriltags_tas/src/apriltag_detector.cpp	2026-12-08 00:32:07.936267467 +0100
++++ b/apriltags_tas/src/apriltag_detector.cpp	2026-12-08 00:32:07.932267438 +0100
+@@ -193,6 +193,19 @@
+                 cv::rectangle(mask_images[i], next_corner_point, next_corner_point, cv::Scalar(0), 10);
+             }
+ 
++            // [osrr replication patch] tiny/far tags: the corner exclusion boxes can cover a whole edge,
++            // leaving an empty mask -> Ceres aborts (small_blas.h "Check failed: num_row_a > 0").
++            // Keep the unrefined corners for such tags instead of crashing the node.
++            bool empty_edge_mask = false;
++            for (const cv::Mat& m : mask_images)
++            {
++                empty_edge_mask = empty_edge_mask || cv::countNonZero(m) == 0;
++            }
++            if (empty_edge_mask)
++            {
++                continue;
++            }
++
+             ceres::Problem optimization_problem;
+ 
+             // Set up the only cost function (also known as residual). This uses
